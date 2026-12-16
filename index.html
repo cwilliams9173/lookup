@@ -1,4 +1,5 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
 <title>Roof leak map</title>
 <meta name="claude:search" content="A field tool for roofing crews to log roof leaks found from inside a building. Trace the roof outline by tapping corners on a satellite map or a screenshot, label the walls, then for each numbered leak take camera photos, add notes and two laser distances from chosen walls. Leaks pin on the roof plan with GPS points for Google Earth, and it exports a leak map report. Also called a leak survey, leak log or roof inspection report.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8,6 +9,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f4f5f6,#14171b);--card:light-dark(#fff,#1d2228);--ink:light-dark(#1b2026,#eef1f4);--mute:light-dark(#5d6670,#9aa4ae);--line:light-dark(#d9dde2,#323941);--roof:light-dark(#ffffff,#242b33);--deck:light-dark(#2a3138,#0d1013);--acc:#f26a1b;--acc2:light-dark(#c24f0c,#ff8a45);--warn:light-dark(#a33a00,#ffb07a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;margin:0}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
 .band{padding-block:20px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
@@ -71,17 +73,31 @@ dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);co
 dialog::backdrop{background:rgba(0,0,0,.5)}
 dialog h2,.ed h2{font-size:28px;margin-bottom:6px}
 /* outline editor */
-.ed{position:fixed;inset:0;z-index:2000;background:var(--bg);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(16px,env(safe-area-inset-left,0px));gap:8px}
+.ed{position:fixed;inset:0;z-index:2000;background:var(--bg);display:flex;flex-direction:column;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(16px,env(safe-area-inset-left,0px));gap:8px}
 .ed[hidden]{display:none!important}
 .edtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tabs button{min-height:40px;padding:0 12px}
-#mapEl{flex:1;min-height:240px;border-radius:12px;border:1px solid var(--line);background:#20262c;position:relative}
+#mapEl{flex:1 0 auto;min-height:min(55vh,420px);border-radius:12px;border:1px solid var(--line);background:#20262c;position:relative}
 #edRect{flex:1;overflow:auto}
 .edfoot{display:grid;gap:8px}
 #edInfo{margin:0;font-size:14px;color:var(--mute)}
 .mapmsg{position:absolute;left:10px;right:10px;top:10px;z-index:1100;background:rgba(20,23,27,.92);color:#fff;border-radius:10px;padding:10px 12px;font-size:14px}
 .vx{background:var(--acc);color:#fff;border:2px solid #fff;border-radius:50%;display:grid!important;place-items:center;font:700 13px Barlow,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.rep{position:fixed;inset:0;z-index:2000;background:var(--bg);overflow:auto;padding:0 max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 24px) max(16px,env(safe-area-inset-left,0px))}
+.rep[hidden]{display:none!important}
+.reptop{position:sticky;top:0;z-index:1200;background:var(--bg);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:calc(env(safe-area-inset-top,0px) + 10px) 0 10px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.rep h1{font-size:clamp(30px,6vw,42px)}
+.rep .meta{color:var(--mute);font-size:14px;margin:4px 0 14px}
+.rmap{height:min(52vh,380px);border-radius:12px;position:relative;background:#20262c;margin:8px 0}
+.rleak{border-top:2px solid var(--line);padding:18px 0;break-inside:avoid}
+.rleak h2{font-size:26px;display:flex;gap:10px;align-items:center}
+.rleak p{margin:4px 0}
+.rleak a{color:var(--acc2);font-weight:600}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.rgrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.rgrid small{color:var(--mute);font-size:12px}
+@media print{body>header,body>main,.reptop,.toast,.leaflet-control-container,.rot{display:none!important}.rep{position:static;overflow:visible;padding:0}.rmap{height:330px}.rleak{break-inside:avoid}}
 .sug{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:10px;z-index:1500;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .sug li{padding:10px 12px;border-radius:8px;cursor:pointer;min-height:44px}
 .sug li:hover,.sug li:focus{background:var(--bg);outline:none}
@@ -151,7 +167,7 @@ dialog h2,.ed h2{font-size:28px;margin-bottom:6px}
       <button data-mode="shot" id="tabShot">Screenshot</button>
       <button data-mode="rect" id="tabRect">Rectangle</button>
     </div>
-    <button id="edClose">Cancel</button>
+    <div class="row"><button id="edClose">Cancel</button><button class="pri" id="edDone">Use this outline</button></div>
   </div>
   <div class="row" id="barSat" style="position:relative">
     <input id="q" placeholder="Address or lat, long" style="flex:1 1 200px" enterkeyhint="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug">
@@ -178,8 +194,13 @@ dialog h2,.ed h2{font-size:28px;margin-bottom:6px}
       <label>Length of wall A (ft)<input id="sA" type="number" inputmode="decimal" step="any" min="1"></label>
       <label>Corner 1 lat, long (optional, for GPS)<input id="sLL" inputmode="decimal" placeholder="38.2527, -85.7585"></label>
     </div>
-    <div class="row"><button id="edUndo">Undo</button><button id="edClear">Clear</button><button id="edDelPt" hidden>Delete corner</button><button class="pri" id="edDone" style="margin-left:auto">Use this outline</button></div>
+    <div class="row"><button id="edUndo">Undo</button><button id="edClear">Clear</button><button id="edDelPt" hidden>Delete corner</button><button id="edAuto">Auto outline</button><button id="edSq">Square corners</button></div>
   </div>
+</div>
+
+<div class="rep" id="rep" hidden role="dialog" aria-label="Leak report">
+  <div class="reptop"><button id="repClose">Close</button><div class="row"><button id="repPrint">Print / PDF</button><button id="repKml">Google Earth file</button><button id="repDl">Download</button></div></div>
+  <div id="repBody" class="wrap"></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -196,7 +217,7 @@ const GEO='https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/'
 function addRot(map,el,wallA){
   if(!ROT)return;
   const d=document.createElement('div');d.className='rot';
-  d.innerHTML='<button class="n" aria-label="North up" title="North up"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 2l5 11H7z" fill="#e0301e"/><path d="M12 22l-5-9h10z" fill="#7a838c"/></svg></button><button aria-label="Rotate left" title="Rotate left">⟲</button><button aria-label="Rotate right" title="Rotate right">⟳</button>'+(wallA?'<button class="sq" aria-label="Turn the map so wall A runs flat" title="Square to wall A">Square</button>':'');
+  d.innerHTML='<button class="n" aria-label="North up" title="North up"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 2l5 11H7z" fill="#e0301e"/><path d="M12 22l-5-9h10z" fill="#7a838c"/></svg></button><button aria-label="Rotate left" title="Rotate left">⟲</button><button aria-label="Rotate right" title="Rotate right">⟳</button>'+(wallA?'<button class="sq" aria-label="Turn the map so wall A runs flat" title="Align to wall A">Align</button>':'');
   L_.DomEvent.disableClickPropagation(d);L_.DomEvent.disableScrollPropagation(d);el.appendChild(d);
   const [n,l,r,s]=d.querySelectorAll('button'),b=()=>map.getBearing?map.getBearing():0;
   const upd=()=>{n.firstChild.style.transform=`rotate(${b()}deg)`};
@@ -290,7 +311,7 @@ function render(){
       ${P.length>2&&L_&&j.anchor&&!sat.fail?`<div class="row" style="margin-top:8px"><button id="viewTog">${sat.on?'Plain plan view':'Satellite view'}</button></div>`:''}
       ${(()=>{const l=!pick&&hi&&leaks.find(x=>x.id===hi);if(!l||P.length<3)return'';const p=leakPos(l,j);
         return `<div class="pickbar" style="background:var(--ink);color:var(--bg);margin:10px 0 0"><span>Leak ${esc(l.n)}: ${p.err?esc(p.err):wallTxt(l,'d1','w1')+' and '+wallTxt(l,'d2','w2')}</span><span class="row"><button id="toCard">Details</button><button id="showAll">All leaks</button></span></div>`})()}
-      <div class="row" style="margin-top:12px"><button class="pri" id="addLeak">+ Add leak ${leaks.reduce((m,l)=>Math.max(m,l.n),0)+1}</button><button id="report">Download report</button>${j.anchor&&P.length>2?'<button id="kml">Google Earth file</button>':''}</div>
+      <div class="row" style="margin-top:12px"><button class="pri" id="addLeak">+ Add leak ${leaks.reduce((m,l)=>Math.max(m,l.n),0)+1}</button><button id="report">Report</button></div>
     </section>
     <section aria-label="Leaks">${leaks.length?leaks.map(l=>leakCard(l,j,W)).join(''):`<div class="card empty">No leaks logged yet. Tap <b>Add leak 1</b> when you find the first one.</div>`}</section>
   </div>`;
@@ -319,16 +340,20 @@ function mountSat(j,W){
   drawSat(j,W,LL);
 }
 function drawSat(j,W,LL){
-  const m=sat.map,g=sat.layer;g.clearLayers();
-  const focusL=!pick&&hi?leaks.find(l=>l.id===hi):null,fp=focusL?leakPos(focusL,j):null;
+  const focusL=!pick&&hi?leaks.find(l=>l.id===hi):null;
+  drawOverlay(sat.map,sat.layer,j,W,LL,focusL,true,sat.lastHi!==hi);
+  sat.lastHi=focusL?hi:null;
+}
+function drawOverlay(m,g,j,W,LL,focusL,live,refit,only){
+  g.clearLayers();const fp=focusL?leakPos(focusL,j):null;
   g.addLayer(L_.polygon(j.poly.map(LL),{color:'#f26a1b',weight:3,fillOpacity:.06,interactive:false}));
   const xs=j.poly.map(p=>p.x),ys=j.poly.map(p=>p.y),span=Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys),1);
-  const hot=focusL&&!fp.err?[+focusL.w1,+focusL.w2]:[];
+  const hot=focusL&&!fp.err?[+focusL.w1,+focusL.w2]:[],pk=live&&pick;
   W.forEach(w=>{
-    const line=L_.polyline([LL(w.a),LL(w.b)],{color:pick?'#f26a1b':'#ffb27a',weight:pick?18:(hot.includes(w.i)?7:0.1),opacity:pick?.55:(hot.includes(w.i)?1:0),interactive:!!pick});
-    if(pick)line.on('click',()=>pickWall(w.i));g.addLayer(line);
-    const lab=L_.marker(LL({x:w.mid.x-w.n.x*span*.05,y:w.mid.y-w.n.y*span*.05}),{interactive:!!pick,icon:L_.divIcon({className:'wl',html:letter(w.i),iconSize:[26,26]})});
-    if(pick)lab.on('click',()=>pickWall(w.i));g.addLayer(lab);
+    const line=L_.polyline([LL(w.a),LL(w.b)],{color:pk?'#f26a1b':'#ffb27a',weight:pk?18:(hot.includes(w.i)?7:0.1),opacity:pk?.55:(hot.includes(w.i)?1:0),interactive:!!pk});
+    if(pk)line.on('click',()=>pickWall(w.i));g.addLayer(line);
+    const lab=L_.marker(LL({x:w.mid.x-w.n.x*span*.05,y:w.mid.y-w.n.y*span*.05}),{interactive:!!pk,icon:L_.divIcon({className:'wl',html:letter(w.i),iconSize:[26,26]})});
+    if(pk)lab.on('click',()=>pickWall(w.i));g.addLayer(lab);
   });
   if(focusL&&!fp.err){
     [['d1','w1'],['d2','w2']].forEach(([dk,wk])=>{const w=W[+focusL[wk]],d=parseFloat(focusL[dk]);if(!w)return;
@@ -337,13 +362,12 @@ function drawSat(j,W,LL){
       g.addLayer(L_.circleMarker(LL(f),{radius:5,color:'#fff',fillColor:'#1b2026',fillOpacity:1,weight:2,interactive:false}));
       g.addLayer(L_.marker(LL(mid),{interactive:false,icon:L_.divIcon({className:'',html:`<span class="dl">${esc(d+' ft · wall '+letter(w.i))}</span>`,iconSize:[0,0]})}));
     });
-    if(sat.lastHi!==hi){const pts=[LL(fp)];[['d1','w1'],['d2','w2']].forEach(([dk,wk])=>{const w=W[+focusL[wk]],d=parseFloat(focusL[dk]);if(w)pts.push(LL({x:fp.x-w.n.x*d,y:fp.y-w.n.y*d}))});
+    if(refit){const pts=[LL(fp)];[['d1','w1'],['d2','w2']].forEach(([dk,wk])=>{const w=W[+focusL[wk]],d=parseFloat(focusL[dk]);if(w)pts.push(LL({x:fp.x-w.n.x*d,y:fp.y-w.n.y*d}))});
       m.fitBounds(pts,{padding:[50,50],maxZoom:21});}
   }
-  sat.lastHi=focusL?hi:null;
-  leaks.forEach(l=>{const p=leakPos(l,j);if(p.err)return;
-    const mk=L_.marker(LL(p),{icon:L_.divIcon({className:'vx pinx'+(focusL&&focusL.id!==l.id?' dim':''),html:esc(l.n),iconSize:[32,32]})});
-    mk.on('click',()=>{if(pick)return;hi=hi===l.id?null:l.id;render()});g.addLayer(mk)});
+  (only?leaks.filter(l=>l.id===only):leaks).forEach(l=>{const p=leakPos(l,j);if(p.err)return;
+    const mk=L_.marker(LL(p),{interactive:!!live,icon:L_.divIcon({className:'vx pinx'+(focusL&&focusL.id!==l.id?' dim':''),html:esc(l.n),iconSize:[32,32]})});
+    if(live)mk.on('click',()=>{if(pick)return;hi=hi===l.id?null:l.id;render()});g.addLayer(mk)});
 }
 async function pickWall(i){if(!pick)return;const p=pick;pick=null;
   await store.saveLeak(p.id,{['w'+p.slot]:i});toast('Wall '+letter(i)+' set');hi=p.id;render();document.getElementById('card-'+p.id)?.scrollIntoView({behavior:'smooth',block:'center'})}
@@ -402,8 +426,7 @@ function bind(j){
   const f=$('#first');if(f)f.onclick=()=>openEditor(j);
   $('#addLeak').onclick=async()=>{const n=leaks.reduce((m,l)=>Math.max(m,l.n),0)+1;
     try{await store.saveLeak(null,{n,t:Date.now(),photos:[],note:'',d1:'',w1:0,d2:'',w2:1});toast('Leak '+n+' added')}catch(e){toast('Could not add: '+(e.message||e))}};
-  $('#report').onclick=report;
-  const k=$('#kml');if(k)k.onclick=kml;
+  $('#report').onclick=openReport;
   const px=$('#pickX');if(px)px.onclick=()=>{pick=null;render()};
   document.querySelectorAll('.pin').forEach(g=>g.onclick=()=>{if(pick)return;hi=hi===g.dataset.id?null:g.dataset.id;render()});
   const tc=$('#toCard');if(tc)tc.onclick=()=>document.getElementById('card-'+hi)?.scrollIntoView({behavior:'smooth',block:'center'});
@@ -483,7 +506,7 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{if(!ed)return
 function setMode(m){
   ed.mode=m;document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('on',b.dataset.mode===m);b.setAttribute('aria-selected',b.dataset.mode===m)});
   $('#barSat').hidden=m!=='sat';$('#barShot').hidden=m!=='shot';$('#mapEl').hidden=m==='rect';$('#edRect').hidden=m!=='rect';$('#shotScale').hidden=m!=='shot';
-  $('#edUndo').hidden=$('#edClear').hidden=m==='rect';
+  $('#edUndo').hidden=$('#edClear').hidden=$('#edSq').hidden=m==='rect';$('#edAuto').hidden=m!=='sat';ed.auto=false;$('#edAuto').classList.remove('on');
   if(ed.map){ed.map.remove();ed.map=null}
   $('#mapEl').innerHTML='';
   if(m==='sat')initSat();
@@ -518,7 +541,75 @@ function draw(){
   $('#edDelPt').hidden=ed.sel==null;
   info();
 }
-function mapTap(latlng){if(ed.sel!=null&&ed.pts[ed.sel]){ed.pts[ed.sel]=latlng;ed.sel=null}else ed.pts.push(latlng);draw()}
+function mapTap(latlng){
+  if(ed.auto){ed.auto=false;$('#edAuto').classList.remove('on');autoOutline(latlng,true);return}
+  if(ed.sel!=null&&ed.pts[ed.sel]){ed.pts[ed.sel]=latlng;ed.sel=null}else ed.pts.push(latlng);draw()}
+
+// ----- outline helpers: local feet <-> editor points -----
+function toLocal(pts){const a=pts[0];return ed.mode==='sat'?pts.map(p=>fromLL(p,a)):pts.map(p=>({x:p.lng-a.lng,y:p.lat-a.lat}))}
+function fromLocal(P,a){return ed.mode==='sat'?P.map(p=>L_.latLng(a.lat+p.y*FT/MLAT,a.lng+p.x*FT/(MLAT*Math.cos(a.lat*Math.PI/180)))):P.map(p=>L_.latLng(a.lat+p.y,a.lng+p.x))}
+function tidy(P,tolDeg=4){ // drop near-duplicate and near-straight corners
+  let out=[...P],changed=true;
+  while(changed&&out.length>3){changed=false;
+    for(let i=0;i<out.length;i++){const a=out[(i-1+out.length)%out.length],b=out[i],c=out[(i+1)%out.length];
+      const l1=Math.hypot(b.x-a.x,b.y-a.y),l2=Math.hypot(c.x-b.x,c.y-b.y);
+      const turn=Math.abs(Math.atan2((b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x),(b.x-a.x)*(c.x-b.x)+(b.y-a.y)*(c.y-b.y)))*180/Math.PI;
+      if(l1<0.5||l2<0.5||turn<tolDeg){out.splice(i,1);changed=true;break}}}
+  return out;
+}
+function orient(P){ // clockwise, starting at the north-west corner, so wall A is usually the north wall
+  let Q=area(P)>0?[...P].reverse():[...P];
+  let k=0,best=Infinity;Q.forEach((p,i)=>{const s=p.x-p.y;if(s<best){best=s;k=i}});
+  return Q.slice(k).concat(Q.slice(0,k));
+}
+function squareUp(P){
+  const n=P.length;if(n<3)return P;
+  let C=0,S=0;const E=P.map((p,i)=>{const q=P[(i+1)%n],dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx);C+=len*Math.cos(4*ang);S+=len*Math.sin(4*ang);return {p,q,len,ang}});
+  const th=Math.atan2(S,C)/4,tol=14*Math.PI/180,span=Math.max(...E.map(e=>e.len));
+  let lines=E.map((e,i)=>{let r=((e.ang-th)%(Math.PI/2)+Math.PI/2)%(Math.PI/2);if(r>Math.PI/4)r-=Math.PI/2;const a=Math.abs(r)<=tol?e.ang-r:e.ang;
+    return {m:{x:(e.p.x+e.q.x)/2,y:(e.p.y+e.q.y)/2},u:{x:Math.cos(a),y:Math.sin(a)},len:e.len,v0:i}});
+  // merge neighbouring pieces of the same wall into one straight line
+  const par=(A,B)=>Math.abs(A.u.x*B.u.y-A.u.y*B.u.x)<1e-3&&(A.u.x*B.u.x+A.u.y*B.u.y)>0;
+  for(let k=0;k<lines.length&&lines.length>3;){const A=lines[k],B=lines[(k+1)%lines.length];
+    if(lines.length>3&&par(A,B)){const w=A.len+B.len;A.m={x:(A.m.x*A.len+B.m.x*B.len)/w,y:(A.m.y*A.len+B.m.y*B.len)/w};A.len=w;
+      const j=(k+1)%lines.length;lines.splice(j,1);if(j<k)k--;}else k++}
+  const m=lines.length;
+  const out=lines.map((B,i)=>{const A=lines[(i-1+m)%m],orig=P[B.v0],den=A.u.x*B.u.y-A.u.y*B.u.x;
+    if(Math.abs(den)<1e-3){const t=(orig.x-B.m.x)*B.u.x+(orig.y-B.m.y)*B.u.y;return {x:B.m.x+B.u.x*t,y:B.m.y+B.u.y*t}}
+    const t=((B.m.x-A.m.x)*B.u.y-(B.m.y-A.m.y)*B.u.x)/den,v={x:A.m.x+A.u.x*t,y:A.m.y+A.u.y*t};
+    return Math.hypot(v.x-orig.x,v.y-orig.y)>span*.5?orig:v});
+  return tidy(out,2);
+}
+const KYB='https://kygisserver.ky.gov/arcgis/rest/services/WGS84WM_Services/Ky_ORNL_Building_Footprints_WGS84WM/MapServer/0/query';
+async function footprint(ll){
+  const ringOf=g=>g?.type==='Polygon'?g.coordinates[0]:g?.type==='MultiPolygon'?g.coordinates.sort((a,b)=>b[0].length-a[0].length)[0][0]:null;
+  try{const d=await getJSON(`${KYB}?geometry=${ll.lng},${ll.lat}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=SQFEET&returnGeometry=true&outSR=4326&f=geojson`);
+    const r=ringOf(d.features?.[0]?.geometry);if(r)return {ring:r,src:'Kentucky building records (ORNL)'}}catch(e){}
+  try{const q=`[out:json][timeout:12];way(around:40,${ll.lat},${ll.lng})[building];out geom;`;
+    const d=await getJSON('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));
+    const ways=(d.elements||[]).filter(w=>w.geometry&&w.geometry.length>3).map(w=>w.geometry.map(g=>[g.lon,g.lat]));
+    const a={lat:ll.lat,lng:ll.lng},hit=ways.find(r=>inside(r.map(c=>fromLL({lat:c[1],lng:c[0]},a)),{x:0,y:0}))||ways[0];
+    if(hit)return {ring:hit,src:'OpenStreetMap'}}catch(e){}
+  return null;
+}
+async function autoOutline(ll,loud){
+  if(ed?.mode!=='sat'){toast('Auto outline works on the satellite map');return}
+  if(loud)toast('Looking up the building outline…');
+  const f=await footprint(ll);if(!ed)return;
+  if(!f){if(loud)toast('No outline on record for that spot. Tap the corners instead, then use Square corners.');return}
+  let r=f.ring;if(r.length>1&&r[0][0]===r[r.length-1][0]&&r[0][1]===r[r.length-1][1])r=r.slice(0,-1);
+  const a={lat:r[0][1],lng:r[0][0]},P=orient(tidy(r.map(c=>fromLL({lat:c[1],lng:c[0]},a))));
+  if(P.length<3){if(loud)toast('That outline came back incomplete. Tap the corners instead.');return}
+  ed.pts=fromLocal(P,a);ed.sel=null;draw();
+  ed.map.fitBounds(L_.latLngBounds(ed.pts),{padding:[40,40],maxZoom:21});
+  toast('Outline from '+f.src+'. Check the corners against the photo.');
+}
+$('#edAuto').onclick=()=>{if(!ed)return;if(ed.mode!=='sat'){toast('Switch to Satellite for auto outline');return}
+  ed.auto=!ed.auto;$('#edAuto').classList.toggle('on',ed.auto);if(ed.auto)$('#edInfo').textContent='Tap anywhere on the roof to pull in its outline.';else info()};
+$('#edSq').onclick=()=>{if(!ed||ed.pts.length<3){toast('Tap at least 3 corners first');return}
+  const a=ed.mode==='sat'?{lat:ed.pts[0].lat,lng:ed.pts[0].lng}:{lat:ed.pts[0].lat,lng:ed.pts[0].lng};
+  const before=ed.pts.length,P=squareUp(toLocal(ed.pts));ed.pts=fromLocal(P,a);ed.sel=null;draw();
+  toast('Corners squared'+(P.length<before?', '+(before-P.length)+' extra point'+(before-P.length>1?'s':'')+' removed':''))};
 function edPoly(){ // returns {poly, anchor, err}
   if(!ed)return {err:'x'};
   if(ed.mode==='sat'){if(ed.pts.length<3)return {err:'Tap at least 3 corners'};const a={lat:ed.pts[0].lat,lng:ed.pts[0].lng};return {poly:ed.pts.map(p=>fromLL(p,a)),anchor:{lat:+a.lat.toFixed(7),lng:+a.lng.toFixed(7)}}}
@@ -561,7 +652,8 @@ async function fillAddress(id,a){
 }
 let ed0addr='',sugT=null,sugN=0;
 const near=()=>{const c=ed?.map?.getCenter?.();return c&&ed.map.getZoom()>8?`&location=${c.lng},${c.lat}`:''};
-function goTo(lat,lng,label){if(!ed?.map)return;ed.map.setView([lat,lng],19);if(label)ed0addr=label;hideSug()}
+function goTo(lat,lng,label){if(!ed?.map)return;ed.map.setView([lat,lng],19);if(label)ed0addr=label;hideSug();
+  if(ed.mode==='sat'&&!ed.pts.length)autoOutline({lat,lng},false)}
 function hideSug(){$('#sug').hidden=true;$('#q').setAttribute('aria-expanded','false')}
 async function suggest(){
   const q=$('#q').value.trim(),n=++sugN;if(q.length<3||parseLL(q)){hideSug();return}
@@ -602,6 +694,40 @@ $('#shotIn').onchange=async e=>{
     map.on('click',ev=>mapTap(ev.latlng));setTimeout(()=>map.invalidateSize(),50);draw();
   };img.src=url;e.target.value='';
 };
+
+// ---------- in-page report ----------
+let repMaps=[];
+const inClaude=!!window.claude?.use;
+function openReport(){
+  const j=job();if(!j)return;
+  const P=j.poly||[],W=P.length>2?walls(P):[],useSat=!!(L_&&j.anchor&&W.length&&!sat.fail&&!inClaude);
+  const LL=p=>{const q=toLL(p,j);return [q.lat,q.lng]};
+  const body=$('#repBody');
+  body.innerHTML=`<h1>${esc(j.name)}</h1><p class="meta">${esc(j.addr||'')}${j.addr?' · ':''}${leaks.length} leak${leaks.length===1?'':'s'} · ${esc(new Date().toLocaleDateString())}${W.length?' · walls '+W.map(w=>letter(w.i)+' '+Math.round(w.len)+' ft').join(', '):''}</p>
+    ${W.length?(useSat?'<div class="rmap" id="rm-all"></div>':planSVG(j,W,false)):'<p class="note">No roof outline yet.</p>'}
+    ${leaks.map(l=>{const p=leakPos(l,j),ll=toLL(p,j);return `<section class="rleak">
+      <h2><span class="num">${esc(l.n)}</span>Leak ${esc(l.n)}</h2>
+      <p><b>Measure on the roof:</b> ${wallTxt(l,'d1','w1')} · ${wallTxt(l,'d2','w2')}</p>
+      ${ll?`<p><b>GPS:</b> ${ll.lat}, ${ll.lng} · <a href="https://earth.google.com/web/search/${ll.lat},${ll.lng}" target="_blank" rel="noopener">Google Earth</a> · <a href="https://www.google.com/maps/search/?api=1&query=${ll.lat},${ll.lng}" target="_blank" rel="noopener">Google Maps</a></p>`:''}
+      ${l.note?`<p><b>Notes:</b> ${esc(l.note)}</p>`:''}
+      ${!p.err&&W.length?(useSat?`<div class="rmap" data-rl="${esc(l.id)}"></div>`:planSVG(j,W,false,l.id)):''}
+      <div class="rgrid">${(l.photos||[]).map(ph=>`<figure style="margin:0"><img src="${esc(store.url(ph))}" alt="Leak ${esc(l.n)} photo"><small>${esc(stamp(ph.t))}</small></figure>`).join('')}</div>
+      <p class="status">Logged ${esc(stamp(l.t))}</p></section>`}).join('')||'<p class="note">No leaks logged yet.</p>'}`;
+  $('#repPrint').hidden=inClaude;$('#repKml').hidden=!(j.anchor&&W.length);
+  $('#rep').hidden=false;document.body.style.overflow='hidden';$('#rep').scrollTop=0;
+  if(useSat){
+    const mk=(el,focus)=>{const m=L_.map(el,mapOpts({maxZoom:22,zoomSnap:.5,scrollWheelZoom:false}));
+      L_.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:22,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}).addTo(m);
+      const g=L_.layerGroup().addTo(m);m.fitBounds(P.map(LL),{padding:[24,24],maxZoom:21});
+      drawOverlay(m,g,j,W,LL,focus,false,!!focus,focus?.id);repMaps.push(m);setTimeout(()=>m.invalidateSize(),60)};
+    const all=$('#rm-all');if(all)mk(all,null);
+    body.querySelectorAll('[data-rl]').forEach(el=>mk(el,leaks.find(l=>l.id===el.dataset.rl)));
+  }
+}
+function closeReport(){repMaps.forEach(m=>m.remove());repMaps=[];$('#rep').hidden=true;document.body.style.overflow=''}
+$('#repClose').onclick=closeReport;
+$('#repPrint').onclick=()=>{try{window.print()}catch(e){toast('Printing isn’t available here')}};
+$('#repDl').onclick=report;$('#repKml').onclick=kml;
 
 // ---------- exports ----------
 async function toData(url){try{const r=await fetch(url);const b=await r.blob();return await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(b)})}catch(e){return null}}
@@ -673,4 +799,4 @@ render();
 }
 </script>
 
-</body></html>
+</head></html>
