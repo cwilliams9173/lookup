@@ -203,6 +203,8 @@ dialog h2,.ed h2{font-size:28px;margin-bottom:6px}
   <div id="repBody" class="wrap"></div>
 </div>
 
+<input type="file" id="camIn" accept="image/*" capture="environment" multiple tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;top:0;opacity:0;width:1px;height:1px">
+<input type="file" id="libIn" accept="image/*" multiple tabindex="-1" aria-hidden="true" style="position:fixed;left:-9999px;top:0;opacity:0;width:1px;height:1px">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate-src.js"></script>
 <script>
@@ -254,14 +256,15 @@ const fromLL=(ll,a)=>({x:(ll.lng-a.lng)*MLAT*Math.cos(a.lat*Math.PI/180)/FT,y:(l
 // ---------- storage: claude cloud (db+assets) or this device (IndexedDB) ----------
 function idbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('leakmap',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('jobs',{keyPath:'id'});d.createObjectStore('leaks',{keyPath:'id'});d.createObjectStore('photos')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function makeDevice(idb){
-  const urls={},mem={jobs:[],leaks:[]};let jobCb=null,leakCb=null,watchId=null;
-  const run=(s,m,f)=>new Promise((res,rej)=>{if(!idb){res(null);return}const t=idb.transaction(s,m);const r=f(t.objectStore(s));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)});
+  const urls={},mem={jobs:[],leaks:[]};let jobCb=null,leakCb=null,watchId=null,warned=false;
+  const run=(s,m,f)=>new Promise((res,rej)=>{if(!idb){res(null);return}const t=idb.transaction(s,m);const r=f(t.objectStore(s));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('AbortError'))});
   const emitJobs=()=>jobCb&&jobCb([...mem.jobs]);
   const emitLeaks=()=>leakCb&&leakCb(mem.leaks.filter(l=>l.jobId===watchId).sort((a,b)=>a.n-b.n));
   const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   return {
     async init(){if(!idb)return;mem.jobs=await run('jobs','readonly',s=>s.getAll())||[];mem.leaks=await run('leaks','readonly',s=>s.getAll())||[];
-      const keys=await run('photos','readonly',s=>s.getAllKeys())||[],vals=await run('photos','readonly',s=>s.getAll())||[];keys.forEach((k,i)=>urls[k]=URL.createObjectURL(vals[i]))},
+      const keys=await run('photos','readonly',s=>s.getAllKeys())||[],vals=await run('photos','readonly',s=>s.getAll())||[];
+      keys.forEach((k,i)=>{const v=vals[i];try{urls[k]=URL.createObjectURL(v instanceof Blob?v:new Blob([v.buf],{type:v.type||'image/jpeg'}))}catch(e){}})},
     jobs(cb){jobCb=cb;emitJobs()},
     async saveJob(data,id){if(id){Object.assign(mem.jobs.find(j=>j.id===id),data)}else{id=uid('j');mem.jobs.push({id,...data})}
       await run('jobs','readwrite',s=>s.put(mem.jobs.find(j=>j.id===id)));emitJobs();return id},
@@ -270,7 +273,11 @@ function makeDevice(idb){
     async saveLeak(id,data){if(id){Object.assign(mem.leaks.find(l=>l.id===id),data)}else{id=uid('l');mem.leaks.push({id,jobId:watchId,...data})}
       await run('leaks','readwrite',s=>s.put(mem.leaks.find(l=>l.id===id)));emitLeaks()},
     async delLeak(id){const l=mem.leaks.find(x=>x.id===id);for(const ph of l?.photos||[])await this.delPhoto(ph);mem.leaks=mem.leaks.filter(x=>x.id!==id);await run('leaks','readwrite',s=>s.delete(id));emitLeaks()},
-    async putPhoto(blob){const id=uid('p');await run('photos','readwrite',s=>s.put(blob,id));urls[id]=URL.createObjectURL(blob);return {id,t:Date.now()}},
+    // photos are stored as raw bytes, not Blobs: iPhone home-screen apps can't save Blobs to IndexedDB
+    async putPhoto(blob){const id=uid('p');urls[id]=URL.createObjectURL(blob);
+      try{const buf=blob.arrayBuffer?await blob.arrayBuffer():await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=()=>no(f.error);f.readAsArrayBuffer(blob)});await run('photos','readwrite',s=>s.put({buf,type:blob.type||'image/jpeg'},id))}
+      catch(e){if(!warned){warned=true;banner('Photos show now but couldn’t be saved on this device ('+(e&&e.name||'storage error')+'). Download the report before closing.')}}
+      return {id,t:Date.now()}},
     url:ph=>urls[ph.id]||'',
     async delPhoto(ph){await run('photos','readwrite',s=>s.delete(ph.id))}
   };
@@ -410,8 +417,8 @@ function leakCard(l,j,W){
   const row=(dk,wk,slot)=>`<div class="mf"><input id="${dk}-${id}" data-l="${id}" data-k="${dk}" type="number" inputmode="decimal" step="any" placeholder="Feet" aria-label="Feet" value="${esc(l[dk]??'')}"><span>ft from</span>${wsel(wk,l[wk])}<button data-pick="${id}" data-slot="${slot}"${W.length?'':' disabled'}>Tap on plan</button></div>`;
   return `<article class="card${hi===l.id?' hi':''}" id="card-${id}">
     <div class="lh"><h3><span class="num">${esc(l.n)}</span>Leak ${esc(l.n)}</h3>
-      <div class="row">${p.err?'':`<button data-show="${id}">Show on roof</button>`}<label class="btn pri cam">Camera<input type="file" accept="image/*" capture="environment" multiple data-cam="${id}" aria-label="Take photos for leak ${esc(l.n)}"></label></div></div>
-    <div class="shots">${shots||'<span class="note" style="padding:8px 0">No photos yet. Camera opens your phone camera.</span>'}</div>
+      <div class="row">${p.err?'':`<button data-show="${id}">Show on roof</button>`}<button data-lib="${id}" aria-label="Add photos from library for leak ${esc(l.n)}">Library</button><button class="pri" data-cam="${id}" aria-label="Take photos for leak ${esc(l.n)}">Camera</button></div></div>
+    <div class="shots">${shots||'<span class="note" style="padding:8px 0">No photos yet. Camera opens your phone camera; Library picks photos you already took.</span>'}</div>
     <div class="meas">${row('d1','w1',1)}${row('d2','w2',2)}</div>
     <label>Notes<textarea id="note-${id}" data-l="${id}" data-k="note" placeholder="What you see: drip at deck seam, wet insulation, near RTU-3…">${esc(l.note||'')}</textarea></label>
     <div class="coord">${p.err?`<span>${esc(p.err)}.</span>`:`<span>Pinned on the roof plan.</span>${p.out?'<span class="w">Lands outside the outline. Check the walls and distances.</span>':''}`}
@@ -438,7 +445,7 @@ function bind(j){
     el.onchange=async()=>{const l=leaks.find(x=>x.id===el.dataset.l);if(!l)return;let v=el.value;if(el.dataset.k[0]==='w')v=+v;if(l[el.dataset.k]===v)return;
       try{await store.saveLeak(l.id,{[el.dataset.k]:v})}catch(e){toast('Not saved: '+(e.message||e))}};
   });
-  document.querySelectorAll('[data-cam]').forEach(inp=>inp.onchange=()=>addPhotos(inp.dataset.cam,[...inp.files]));
+  document.querySelectorAll('[data-cam],[data-lib]').forEach(b=>b.onclick=()=>{camFor=b.dataset.cam||b.dataset.lib;(b.dataset.cam?$('#camIn'):$('#libIn')).click()});
   document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{
     const l=leaks.find(x=>x.id===b.dataset.l);if(!l)return;
     if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='?';b.setAttribute('aria-label','Tap again to remove');setTimeout(()=>{b.dataset.armed='';b.textContent='×'},2500);return}
@@ -449,6 +456,9 @@ function bind(j){
     await store.delLeak(b.dataset.del);toast('Leak deleted')});
 }
 
+// one pair of file pickers that lives outside the redrawn list, so a redraw while the camera is open can't drop the photos
+let camFor=null;
+['#camIn','#libIn'].forEach(s=>{const inp=$(s);inp.addEventListener('change',()=>{const files=[...inp.files],id=camFor;inp.value='';if(id&&files.length)addPhotos(id,files)})});
 async function shrink(file){
   try{const bmp=await createImageBitmap(file);const s=Math.min(1,1800/Math.max(bmp.width,bmp.height));
     const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
