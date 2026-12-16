@@ -1,5 +1,4 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Roof leak map</title>
 <meta name="claude:search" content="A field tool for roofing crews to log roof leaks found from inside a building. Trace the roof outline by tapping corners on a satellite map or a screenshot, label the walls, then for each numbered leak take camera photos, add notes and two laser distances from chosen walls. Leaks pin on the roof plan with GPS points for Google Earth, and it exports a leak map report. Also called a leak survey, leak log or roof inspection report.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -83,6 +82,13 @@ dialog h2,.ed h2{font-size:28px;margin-bottom:6px}
 #edInfo{margin:0;font-size:14px;color:var(--mute)}
 .mapmsg{position:absolute;left:10px;right:10px;top:10px;z-index:1100;background:rgba(20,23,27,.92);color:#fff;border-radius:10px;padding:10px 12px;font-size:14px}
 .vx{background:var(--acc);color:#fff;border:2px solid #fff;border-radius:50%;display:grid!important;place-items:center;font:700 13px Barlow,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.sug{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:10px;z-index:1500;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.sug li{padding:10px 12px;border-radius:8px;cursor:pointer;min-height:44px}
+.sug li:hover,.sug li:focus{background:var(--bg);outline:none}
+.rot{position:absolute;right:10px;top:10px;z-index:1100;display:flex;flex-direction:column;gap:6px}
+.rot button{min-height:40px;width:44px;padding:0;background:#fff;color:#1b2026;border:0;box-shadow:0 1px 4px rgba(0,0,0,.4);font-size:18px}
+.rot .sq{width:auto;padding:0 8px;font-size:13px}
+.rot .n svg{transition:transform .2s}
 .vx.sel{background:#fff;color:var(--acc);border-color:var(--acc);border-width:3px;box-shadow:0 0 0 6px rgba(242,106,27,.45)}
 .wl.leaflet-interactive{cursor:pointer}
 .pinx{font-size:16px;border-width:3px}.pinx.dim{opacity:.45}
@@ -104,6 +110,7 @@ dialog h2,.ed h2{font-size:28px;margin-bottom:6px}
 .leaflet-control{position:relative;z-index:800;pointer-events:auto;float:left;clear:both}.leaflet-right .leaflet-control{float:right}
 .leaflet-top .leaflet-control{margin-top:10px}.leaflet-left .leaflet-control{margin-left:10px}.leaflet-right .leaflet-control{margin-right:0}.leaflet-bottom .leaflet-control{margin-bottom:0}
 .leaflet-control-zoom a{display:block;width:40px;height:40px;line-height:40px;text-align:center;background:#fff;color:#1b2026;text-decoration:none;font:700 22px system-ui;border-bottom:1px solid #ccc}
+.leaflet-rotate-pane{position:absolute;left:0;top:0}
 .leaflet-control-zoom{border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .leaflet-control-attribution{background:rgba(255,255,255,.8);color:#333;padding:0 5px;font-size:11px}
 .leaflet-control-attribution a{color:#333}
@@ -146,9 +153,10 @@ dialog h2,.ed h2{font-size:28px;margin-bottom:6px}
     </div>
     <button id="edClose">Cancel</button>
   </div>
-  <div class="row" id="barSat">
-    <input id="q" placeholder="Address or lat, long" style="flex:1 1 200px" enterkeyhint="search">
+  <div class="row" id="barSat" style="position:relative">
+    <input id="q" placeholder="Address or lat, long" style="flex:1 1 200px" enterkeyhint="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug">
     <button id="qGo">Find</button><button id="qMe">My location</button>
+    <ul id="sug" class="sug" role="listbox" hidden></ul>
   </div>
   <div class="row" id="barShot">
     <label class="btn cam">Choose screenshot<input type="file" accept="image/*" id="shotIn"></label>
@@ -175,12 +183,27 @@ dialog h2,.ed h2{font-size:28px;margin-bottom:6px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate-src.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const FT=0.3048,MLAT=111320;
 const L_=window.L||null;
+const ROT=!!(L_&&L_.Map&&L_.Map.prototype.setBearing);
+const mapOpts=o=>ROT?{...o,rotate:true,bearing:0,touchRotate:true,shiftKeyRotate:true,rotateControl:false,compassBearing:false}:o;
+const GEO='https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/';
+function addRot(map,el,wallA){
+  if(!ROT)return;
+  const d=document.createElement('div');d.className='rot';
+  d.innerHTML='<button class="n" aria-label="North up" title="North up"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 2l5 11H7z" fill="#e0301e"/><path d="M12 22l-5-9h10z" fill="#7a838c"/></svg></button><button aria-label="Rotate left" title="Rotate left">⟲</button><button aria-label="Rotate right" title="Rotate right">⟳</button>'+(wallA?'<button class="sq" aria-label="Turn the map so wall A runs flat" title="Square to wall A">Square</button>':'');
+  L_.DomEvent.disableClickPropagation(d);L_.DomEvent.disableScrollPropagation(d);el.appendChild(d);
+  const [n,l,r,s]=d.querySelectorAll('button'),b=()=>map.getBearing?map.getBearing():0;
+  const upd=()=>{n.firstChild.style.transform=`rotate(${b()}deg)`};
+  n.onclick=()=>{map.setBearing(0);upd()};l.onclick=()=>{map.setBearing(b()-15);upd()};r.onclick=()=>{map.setBearing(b()+15);upd()};
+  if(s)s.onclick=()=>{const v=wallA();if(!v){toast('Tap two corners first');return}let a=Math.atan2(v.y,v.x)*180/Math.PI;while(a>90)a-=180;while(a<=-90)a+=180;map.setBearing(a);upd()};
+  map.on('rotate rotateend moveend',upd);upd();
+}
 const letter=i=>i<26?String.fromCharCode(65+i):'W'+(i+1);
 let store=null,mode='',jobs=[],jobId=null,leaks=[],hi=null,pick=null,unsubLeaks=null;
 
@@ -284,7 +307,8 @@ function mountSat(j,W){
   if(!sat.el){sat.el=document.createElement('div');sat.el.id='satMap';sat.el.style.cssText='height:min(62vh,480px);border-radius:12px;position:relative;background:#20262c'}
   $('#satSlot').replaceWith(sat.el);
   if(!sat.map){
-    sat.map=L_.map(sat.el,{maxZoom:22,zoomSnap:.5,attributionControl:true});
+    sat.map=L_.map(sat.el,mapOpts({maxZoom:22,zoomSnap:.5,attributionControl:true}));
+    addRot(sat.map,sat.el,()=>{const P=job()?.poly;return P&&P.length>1?{x:P[1].x-P[0].x,y:P[1].y-P[0].y}:null});
     L_.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:22,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}).on('tileload',()=>{sat.ok=true}).addTo(sat.map);
     sat.layer=L_.layerGroup().addTo(sat.map);sat.jobId=null;
     setTimeout(()=>{if(!sat.ok&&sat.map){sat.fail=true;sat.map.remove();sat.map=null;sat.el=null;render()}},7000);
@@ -443,7 +467,7 @@ function rememberJob(){try{localStorage.setItem('lm-job',jobId)}catch(_){}}
 // ---------- outline editor ----------
 let ed=null; // {job, mode, map, pts:[latlng], layer, img:{w,h}, tilesOK}
 function openEditor(j){
-  ed={job:j,pts:[],mode:'sat'};
+  ed={job:j,pts:[],mode:'sat',sel:null};ed0addr='';
   $('#ed').hidden=false;document.body.style.overflow='hidden';
   $('#q').value=j.addr||'';$('#sA').value='';$('#sLL').value='';
   const P=j.poly||[];
@@ -468,8 +492,9 @@ function setMode(m){
 }
 function mapMsg(t){let d=$('#mapEl .mapmsg');if(!t){d&&d.remove();return}if(!d){d=document.createElement('div');d.className='mapmsg';$('#mapEl').appendChild(d)}d.textContent=t}
 function initSat(){
-  const map=L_.map('mapEl',{zoomControl:true,maxZoom:22,attributionControl:true}).setView([39.5,-98.35],4);
+  const map=L_.map('mapEl',mapOpts({zoomControl:true,maxZoom:22,attributionControl:true})).setView([39.5,-98.35],4);
   ed.map=map;let loaded=0;
+  addRot(map,$('#mapEl'),()=>ed.pts.length>1?fromLL(ed.pts[1],ed.pts[0]):null);
   L_.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:22,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}).on('tileload',()=>{loaded++;mapMsg('')}).addTo(map);
   setTimeout(()=>{if(ed&&ed.map===map&&!loaded)mapMsg('Satellite pictures can’t load here. Inside the Claude app, outside images are blocked, so use Screenshot. Your GitHub Pages copy shows the live satellite map.')},7000);
   ed.layer=L_.layerGroup().addTo(map);
@@ -526,19 +551,42 @@ $('#edDone').onclick=async()=>{
   const j=ed.job,needAddr=!j.addr&&r.anchor&&ed.mode==='sat';
   try{await store.saveJob(data,j.id);closeEditor();toast('Roof outline saved');if(needAddr)fillAddress(j.id,r.anchor)}catch(e){toast('Not saved: '+(e.message||e))}
 };
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
 async function fillAddress(id,a){
-  try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${a.lat}&lon=${a.lng}&zoom=18&addressdetails=1`);const d=await r.json();
-    const ad=d.address||{};const s=[[ad.house_number,ad.road].filter(Boolean).join(' '),ad.city||ad.town||ad.village||ad.hamlet,ad.state,ad.postcode].filter(Boolean).join(', ')||d.display_name;
-    if(s){await store.saveJob({addr:s},id);toast('Address filled in')}}catch(e){}
+  let s='';
+  if(ed0addr)s=ed0addr;
+  if(!s)try{const d=await getJSON(`${GEO}reverseGeocode?location=${a.lng},${a.lat}&f=json&featureTypes=PointAddress,StreetAddress`);s=d.address?.LongLabel||d.address?.Match_addr||''}catch(e){}
+  if(!s)try{const d=await getJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${a.lat}&lon=${a.lng}&zoom=18`);s=d.display_name||''}catch(e){}
+  if(s){await store.saveJob({addr:s},id);toast('Address filled in')}
+}
+let ed0addr='',sugT=null,sugN=0;
+const near=()=>{const c=ed?.map?.getCenter?.();return c&&ed.map.getZoom()>8?`&location=${c.lng},${c.lat}`:''};
+function goTo(lat,lng,label){if(!ed?.map)return;ed.map.setView([lat,lng],19);if(label)ed0addr=label;hideSug()}
+function hideSug(){$('#sug').hidden=true;$('#q').setAttribute('aria-expanded','false')}
+async function suggest(){
+  const q=$('#q').value.trim(),n=++sugN;if(q.length<3||parseLL(q)){hideSug();return}
+  try{const d=await getJSON(`${GEO}suggest?f=json&maxSuggestions=6&countryCode=USA&text=${encodeURIComponent(q)}${near()}`);if(n!==sugN)return;
+    const list=(d.suggestions||[]).filter(s=>!s.isCollection);if(!list.length){hideSug();return}
+    const ul=$('#sug');ul.innerHTML='';list.forEach(s=>{const li=document.createElement('li');li.textContent=s.text;li.tabIndex=0;li.setAttribute('role','option');
+      const go=async()=>{hideSug();$('#q').value=s.text;try{const c=(await getJSON(`${GEO}findAddressCandidates?f=json&maxLocations=1&outFields=Match_addr&SingleLine=${encodeURIComponent(s.text)}&magicKey=${encodeURIComponent(s.magicKey)}`)).candidates?.[0];
+        if(c)goTo(c.location.y,c.location.x,c.address);else find()}catch(e){find()}};
+      li.onclick=go;li.onkeydown=e=>{if(e.key==='Enter')go()};ul.appendChild(li)});
+    ul.hidden=false;$('#q').setAttribute('aria-expanded','true');
+  }catch(e){hideSug()}
 }
 async function find(){
-  if(!ed?.map)return;const q=$('#q').value.trim();if(!q)return;const ll=parseLL(q);
-  if(ll){ed.map.setView([ll.lat,ll.lng],19);return}
-  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));const d=await r.json();
-    if(d[0])ed.map.setView([+d[0].lat,+d[0].lon],19);else toast('Address not found. Try lat, long')}
-  catch(e){toast('Address search can’t reach the internet here. Paste lat, long instead')}
+  if(!ed?.map)return;const q=$('#q').value.trim();hideSug();if(!q)return;const ll=parseLL(q);
+  if(ll){goTo(ll.lat,ll.lng);return}
+  try{const c=(await getJSON(`${GEO}findAddressCandidates?f=json&maxLocations=1&outFields=Match_addr&countryCode=USA&SingleLine=${encodeURIComponent(q)}${near()}`)).candidates?.[0];
+    if(c&&c.score>=70){goTo(c.location.y,c.location.x,c.address);return}}catch(e){}
+  try{const d=await getJSON('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(q));
+    if(d[0]){goTo(+d[0].lat,+d[0].lon,'');return}}catch(e){toast('Address search can’t reach the internet here. Paste lat, long instead');return}
+  toast('Address not found. Try the street and city, or paste lat, long from Google Maps');
 }
-$('#qGo').onclick=find;$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();find()}});
+$('#qGo').onclick=find;
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();find()}else if(e.key==='Escape')hideSug();else if(e.key==='ArrowDown'){const f=$('#sug li');if(f&&!$('#sug').hidden){e.preventDefault();f.focus()}}});
+$('#q').addEventListener('input',()=>{clearTimeout(sugT);sugT=setTimeout(suggest,250)});
+document.addEventListener('click',e=>{if(!e.target.closest('#barSat'))hideSug()});
 $('#qMe').onclick=()=>{if(!navigator.geolocation){toast('Location isn’t available here');return}
   const to=setTimeout(()=>toast('Location isn’t available here. Search the address instead'),9000);
   navigator.geolocation.getCurrentPosition(p=>{clearTimeout(to);ed?.map?.setView([p.coords.latitude,p.coords.longitude],19)},()=>{clearTimeout(to);toast('Location isn’t available here. Search the address instead')},{enableHighAccuracy:true,timeout:8000})};
@@ -548,7 +596,8 @@ $('#shotIn').onchange=async e=>{
   img.onload=()=>{
     if(ed.map){ed.map.remove();ed.map=null}$('#mapEl').innerHTML='';
     const w=img.naturalWidth,h=img.naturalHeight,b=[[0,0],[h,w]];
-    const map=L_.map('mapEl',{crs:L_.CRS.Simple,minZoom:-5,maxZoom:5,zoomSnap:.25,attributionControl:false});
+    const map=L_.map('mapEl',mapOpts({crs:L_.CRS.Simple,minZoom:-5,maxZoom:5,zoomSnap:.25,attributionControl:false}));
+    addRot(map,$('#mapEl'),()=>ed.pts.length>1?{x:ed.pts[1].lng-ed.pts[0].lng,y:ed.pts[1].lat-ed.pts[0].lat}:null);
     L_.imageOverlay(url,b).addTo(map);map.fitBounds(b);ed.map=map;ed.pts=[];ed.layer=L_.layerGroup().addTo(map);
     map.on('click',ev=>mapTap(ev.latlng));setTimeout(()=>map.invalidateSize(),50);draw();
   };img.src=url;e.target.value='';
@@ -624,4 +673,4 @@ render();
 }
 </script>
 
-</head></html>
+</body></html>
